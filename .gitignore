@@ -1,3 +1,15 @@
-secrets.h
+# Secrets & Credentials
 .env
-config.local.*
+**/secrets.h
+firebase-adminsdk*.json
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/

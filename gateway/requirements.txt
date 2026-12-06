@@ -1,0 +1,15 @@
+# Core: MQTT, Telegram Alert, Firebase REST API & Environment Config
+paho-mqtt>=2.0.0
+requests>=2.31.0
+python-dotenv>=1.0.0
+
+# AI Model & Data Processing (Gateway & Evaluation)
+scikit-learn>=1.4.0
+numpy>=1.26.0
+joblib>=1.3.0
+
+# --- Raspberry Pi Hardware Only (เปิดใช้ตอนติดตั้งบน Raspberry Pi) ---
+# gpiozero>=2.0.1
+# lgpio>=0.2.2.0
+# hx711>=1.1.2.3
+# luma.oled>=3.13.0
