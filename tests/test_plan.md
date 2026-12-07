@@ -1,111 +1,74 @@
-# Test Plan & Performance Evaluation: Don't Forget – Smart Daily Essentials Checker
+# Test Plan & Evaluation Results — Don't Forget Smart Tray
 
-- **Group:** Attack on Arduino
-- **Test Lead:** Kattiyanee Setabutr
-- **System Under Test (SUT):**
-  - **Sensor Node:** NodeMCU ESP8266 + RC522 RFID Reader + IR Obstacle Sensor
-  - **Gateway:** Raspberry Pi + Load Cell (HX711) + HC-SR04 Ultrasonic + Reed Switch + SG90 Servo Motor + Buzzer + OLED
-  - **Communication & Cloud:** MQTT (HiveMQ) → Gateway (`gateway.py` + AI Model) → Firebase Realtime Database → Web Dashboard & Telegram Bot API
-- **Test Environment:** Mobile Hotspot (2.4 GHz), Indoor Room Entryway Setup
+**2110356 Embedded System · Group 46 (Attack on Arduino)**  
+**อัปเดตล่าสุด:** 7 ธ.ค. 2026 (ปรับให้ตรงกับฮาร์ดแวร์ชุดจริง: RC522 ×4 + Raspberry Pi 4 Gateway)  
+**หมายเหตุความซื่อสัตย์ของข้อมูล:** บันทึกเฉพาะผลที่ทดสอบจริงจากฮาร์ดแวร์/ซอฟต์แวร์ เคสที่ยังไม่ได้รันจริงหรือรอแก้ระบบไฟจะระบุเป็น `PENDING` หรือ `BLOCKED` และไม่ใช้ตัวเลขจำลองแทนผลวัดจริง
 
 ---
 
-## 1. Functional, Edge Case & Failure Test Plan
+## 1. Functional, Edge & Failure Test Cases (3 กลุ่ม)
 
-> **Status Legend:** `PASS` = ทำงานตรงตามที่คาดหวัง | `FAIL` = พบปัญหา (ระบุในหมายเหตุ) | `PENDING` = รอทดสอบจริง
+### กลุ่ม A: Normal Use Cases (การใช้งานปกติ)
 
-### 1.1 Normal Use Cases
+| Test ID | หัวข้อการทดสอบ | ขั้นตอนการทดสอบ | ผลที่คาดหวัง | สถานะ | หลักฐาน / หมายเหตุ |
+|---|---|---|---|---|---|
+| **TC-N01** | อ่านแท็ก RFID ครบ 4 ช่องผ่านฝาถาด | ปิดฝาถาดแล้ววาง–หยิบแท็กทีละช่อง (1: กุญแจ, 2: กระเป๋า, 3: คีย์การ์ด, 4: โทรศัพท์) | เปลี่ยนสถานะ `present` และ `uid` เฉพาะช่องที่วาง ไม่รบกวนช่องข้างเคียง | **PARTIAL** | เทสต์ bench ครบ 4 ตัว (5 ธ.ค.) และอ่านผ่านฝาได้บางส่วน (7 ธ.ค.) รอยืนยันครบทุกช่องหลังปิดฝา |
+| **TC-N02** | เส้นทางข้อมูล End-to-End (Node → Cloud → Dashboard) | วาง/หยิบของบนถาดขณะ Pi รัน `dontforget-gateway` แล้วดู React Dashboard (Live Mode) | Dashboard อัปเดตสถานะช่องและแบนเนอร์ (*พร้อมออกจากห้อง* / *ยังขาด: ...*) ตรงตามจริง | **PARTIAL** | เคยผ่านรอบ Checkpoint (5–6 ธ.ค.) รอบันทึกคลิปและ Log ใหม่กับ React Dashboard |
+| **TC-N03** | เปลี่ยนโหมดการใช้งานวัน (Day Mode) | กดสลับโหมด *วันเรียน / ออกกำลังกาย / วันทั่วไป / กำหนดเอง* บนหน้าผู้ใช้ | ระบบส่ง `PATCH` ขึ้น Firebase และคำนวณรายการของที่ขาดใหม่ตาม Rule-based checklist ทันที | **PENDING** | ผ่านใน Demo Mode รอทดสอบ `PATCH` กับ Firebase จริง |
+| **TC-N04** | การตรวจจับคนเดินเข้าใกล้ประตู (PIR + Ultrasonic) | เดินเข้าหาด้านหน้าถาดในระยะ < 80 cm ขณะของยังไม่ครบ | PIR (`GPIO17`) และ Ultrasonic (`GPIO23/24`) จับสัญญาณได้และเริ่มช่วงตรวจสอบ | **BLOCKED** | รอแก้ระบบไฟ breadboard และต่อ PIR + Ultrasonic (พร้อมตัวแบ่งแรงดัน ECHO) |
+| **TC-N05** | แจ้งเตือนครบชุดเมื่อของขาด (Telegram + SG90 Flag) | ทดสอบเงื่อนไขของขาด + มีคนจะออกจากห้อง | ส่งข้อความเข้า Telegram ระบุชื่อของที่ขาด (มี Cooldown 15 วิ) และ SG90 (`GPIO18`) ยกธง 90° | **PARTIAL** | Telegram เคยส่งผ่าน (5–6 ธ.ค.); SG90 ยังไม่ยืนยันการต่อและยกธงจริง |
 
-| Test ID | Test Case | Preconditions | Test Steps | Expected Result | Actual Result | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-01** | หยิบของครบตามโหมด *University Day* | ระบบออนไลน์, เลือกโหมด `University Day` (ต้องพก Keys, Wallet, Student Card) | 1. วางของทั้ง 3 ชิ้นบนถาด<br>2. หยิบของทั้ง 3 ชิ้นออกจากถาด<br>3. เดินเข้าใกล้ Ultrasonic (< 80 cm) และเปิดประตู (Reed Switch) | 1. RFID/IR อัปเดตสถานะเป็น `Picked up`<br>2. AI ทำนาย `Ready`<br>3. Servo อยู่ที่ 0° (ไม่ยกธง), Buzzer เงียบ<br>4. Dashboard แสดงสีเขียว `Ready` | `[ระบุผลจริง]` | PENDING |
-| **TC-02** | ลืมหยิบของบางชิ้น (*Not Ready* Alert) | ระบบออนไลน์, เลือกโหมด `University Day` | 1. หยิบเฉพาะ Keys และ Wallet (ทิ้ง Student Card ไว้บนถาด)<br>2. เดินเข้าใกล้ Ultrasonic (< 80 cm) | 1. AI ทำนาย `Not Ready`<br>2. Servo ยกธงเตือน (90°) และหยุดตามมุม/Timeout<br>3. Buzzer ดัง, OLED แสดง `Missing: Student Card`<br>4. Telegram ส่งแจ้งเตือนของที่ขาดเข้ามือถือ<br>5. Dashboard อัปเดตสถานะเป็นสีแดง | `[ระบุผลจริง]` | PENDING |
-| **TC-03** | เปลี่ยนโหมดกิจกรรมบน Dashboard | ระบบออนไลน์, มี Wallet วางอยู่บนถาด | 1. เปลี่ยนโหมดเป็น `Exercise Day` (ต้องพก Keys, Earbuds)<br>2. หยิบ Keys และ Earbuds ออก (ปล่อย Wallet ไว้)<br>3. เดินเข้าใกล้ Ultrasonic | ระบบใช้เงื่อนไขโหมดใหม่ทันที, AI ทำนาย `Ready` แม้ Wallet ยังวางอยู่บนถาด, ไม่ยกธงเตือน | `[ระบุผลจริง]` | PENDING |
-| **TC-04** | รองรับหลาย Sensor Nodes (Scalability) | Node 01 (Physical) + Node 02, 03 (Simulated) ทำงานพร้อมกัน | 1. รันสคริปต์ส่งข้อมูลจาก Simulated Nodes พร้อมกับแตะแท็กบน Node 01<br>2. ตรวจสอบ Log บน Gateway และหน้า Dashboard | Gateway แยก `device_id` ได้ถูกต้องทุก Node และ Dashboard แสดงสถานะแยกตาม Node ได้โดยข้อมูลไม่ปนกัน | `[ระบุผลจริง]` | PENDING |
+### กลุ่ม B: Edge Cases (กรณีขอบเขต)
 
-### 1.2 Edge Cases
+| Test ID | หัวข้อการทดสอบ | ขั้นตอนการทดสอบ | ผลที่คาดหวัง | สถานะ | หลักฐาน / หมายเหตุ |
+|---|---|---|---|---|---|
+| **TC-E01** | เดินผ่านหน้าถาดโดยไม่ได้จะออก / เสียงรบกวนพื้นหลัง | เดินผ่านห่าง ๆ หรือมีเสียงพูดคุยปกติในห้อง (Sound `GPIO27`) | ระบบไม่ส่งแจ้งเตือนผิดพลาด (Sound เป็นสัญญาณเสริมเท่านั้น ไม่ trigger เดี่ยว) | **BLOCKED** | Sound bench อ่านได้ 31,797 edges ยังแยกเสียงพื้นหลังไม่ได้ ต้องปรับความไวก่อนเทสต์ |
+| **TC-E02** | วางของสลับช่องหรือแตะแท็กซ้ำถี่ ๆ | วางแท็กกุญแจสลับไปช่องอื่น หรือยก–วางซ้ำภายใน 1 วินาที | ระบบไม่ค้าง อัปเดตสถานะตาม UID ล่าสุด และไม่ยิง Telegram รัวเกิน Cooldown | **PENDING** | รอทดสอบร่วมกับเฟิร์มแวร์จริง |
+| **TC-E03** | วางวัตถุที่ไม่มีแท็ก RFID (HW-201 IR) | วางวัตถุทั่วไปบนช่องที่ติดตั้ง HW-201 IR | IR ตรวจจับวัตถุได้โดยไม่มี RFID UID และ Dashboard แสดงเตือนวัตถุไม่รู้จัก | **DRAFT** | รอย้ายขา RC522 RST `D1 → D0` และแฟลชเฟิร์มแวร์ใหม่ก่อนต่อ IR |
+| **TC-E04** | กดปุ่มหยุดฉุกเฉิน STOP ขณะกำลังเตือน (M7 Safety) | กดปุ่ม STOP (`GPIO22`) ขณะ SG90 Servo กำลังขยับหรือยกธง | Pi อ่านปุ่ม STOP ได้ทันที และสั่งลดธง/ตัด PWM ของ SG90 อย่างปลอดภัย | **PARTIAL** | SSH bench 7 ธ.ค. ยืนยัน `GPIO22` อ่านกด–ปล่อยได้ 3 รอบ (idle HIGH/LOW) แต่ยังไม่ยืนยันการหยุด Servo จริง |
 
-| Test ID | Test Case | Preconditions | Test Steps | Expected Result | Actual Result | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-05** | แตะ RFID Tag เดิมซ้ำติดกันเร็ว ๆ (Debounce & Cooldown) | ระบบออนไลน์ในโหมด `University Day` | แตะ/ยก RFID Tag เดิมซ้ำ 3 ครั้งติดกันภายใน 2 วินาที และกระตุ้นแจ้งเตือนซ้ำภายใน 15 วินาที | ระบบไม่ค้าง, Dashboard ไม่กระพริบผิดปกติ, Telegram ใช้ Cooldown (15 วินาที) ไม่ส่งข้อความแจ้งเตือนรัวซ้ำซ้อน | `[ระบุผลจริง]` | PENDING |
-| **TC-06** | วางวัตถุที่ไม่มี RFID Tag ในช่องวางของ | ระบบออนไลน์, ช่องวางว่างอยู่ | นำวัตถุทั่วไปที่ไม่ได้ติด Tag (เช่น แก้วน้ำ หรือปากกา) วางลงในช่องที่มี IR Sensor | IR ตรวจพบวัตถุ (`true`) แต่ RFID อ่านได้ `null` → ระบบไม่ Crash และแจ้งเตือนบน Dashboard/Log ว่าเป็นวัตถุไม่รู้จัก (`Unknown Object`) | `[ระบุผลจริง]` | PENDING |
-| **TC-07** | เปลี่ยนแปลงน้ำหนักเล็กน้อยหรือวางของไม่เต็มช่อง | Load Cell ทำการ Tare (Zero) เรียบร้อยแล้ว | วางและหยิบของที่มีน้ำหนักเบา (เช่น บัตรนักศึกษา / กุญแจ) ทีละชิ้น | Load Cell + HX711 อ่านค่าน้ำหนักเปลี่ยนแปลงได้สอดคล้องกับสถานะจาก RFID/IR | `[ระบุผลจริง]` | PENDING |
+### กลุ่ม C: Failure & Recovery Cases (กรณีระบบขัดข้องและการกู้คืน)
 
-### 1.3 Failure Conditions & Recovery
-
-| Test ID | Test Case | Preconditions | Test Steps | Expected Result | Actual Result | Status |
-| :--- | :--- | :--- | :--- | :--- | :--- | :---: |
-| **TC-08** | สัญญาณ Wi-Fi / Mobile Hotspot ขาดหาย | ระบบทำงานปกติและส่งข้อมูลต่อเนื่อง | 1. ปิด Mobile Hotspot นาน 30 วินาที<br>2. แตะ/หยิบแท็กระหว่างเน็ตหลุด<br>3. เปิด Mobile Hotspot กลับคืน | 1. ESP8266 และ Raspberry Pi ไม่ค้าง<br>2. Node/Gateway เชื่อมต่อ Wi-Fi และ HiveMQ กลับมาเองอัตโนมัติ (Auto-reconnect)<br>3. ข้อมูลที่ค้างใน Buffer ถูกส่งย้อนหลัง (Store-and-forward) | `[ระบุผลจริง]` | PENDING |
-| **TC-09** | ถอดสายเซนเซอร์ขณะทำงาน (Sensor Disconnected) | ระบบกำลังรันปกติ | ถอดสายสัญญาณของ IR Sensor หรือ HC-SR04 ออกขณะเครื่องเปิดอยู่ แล้วสังเกต Serial/Terminal Log | ระบบไม่ Crash หรือค้างในลูป, เซนเซอร์อื่นยังทำงานต่อได้ปกติ และมีการแจ้งสถานะ Error/Timeout ใน Log | `[ระบุผลจริง]` | PENDING |
-| **TC-10** | ไฟดับและจ่ายไฟกลับคืน (Power Loss Recovery) | ระบบทำงานปกติ | 1. ถอดสายไฟเลี้ยง ESP8266 และ/หรือ Raspberry Pi<br>2. เสียบไฟเลี้ยงกลับคืนโดยไม่กดปุ่ม Reset หรือพิมพ์คำสั่งเพิ่ม | บอร์ดบูตใหม่ เชื่อมต่อ Wi-Fi, HiveMQ และ Firebase กลับมาทำงานตามปกติได้เอง | `[ระบุผลจริง]` | PENDING |
-
----
-
-## 2. Quantitative Performance Metrics
-
-เก็บข้อมูลจากการวัดจริงอย่างน้อย 3 ตัวชี้วัด โดยวัดซ้ำหลายครั้งเพื่อรายงานค่าเฉลี่ย (**Mean**) และช่วงความแปรปรวน (**Min / Max**) พร้อมเก็บไฟล์ข้อมูลดิบไว้ในโฟลเดอร์ `tests/results/`
-
-### 2.1 Measurement Methods
-
-1. **End-to-End Latency (ms)**
-   - **ขอบเขต:** ระยะเวลาตั้งแต่ NodeMCU ESP8266 อ่าน RFID Tag → ส่งผ่าน HiveMQ → Raspberry Pi ประมวลผล → อัปเดต Firebase / Web Dashboard (และ/หรือสั่ง Servo)
-   - **วิธีวัด:** บันทึก Timestamp ฝั่งส่ง (`t_send`) และฝั่งรับ/Dashboard (`t_recv`) ผ่านเวลาที่ซิงก์ด้วย NTP แล้วคำนวณ `Latency = t_recv - t_send` ทำซ้ำ **20 ครั้ง** บน Mobile Hotspot
-   - **ไฟล์ผลลัพธ์:** `tests/results/latency_log.csv`
-
-2. **Packet Delivery Rate — PDR (%)**
-   - **ขอบเขต:** อัตราการรับข้อมูลสำเร็จระหว่าง Sensor Node (ESP8266) ไปยัง Gateway (Raspberry Pi) ผ่าน MQTT
-   - **วิธีวัด:** ส่งแพ็กเก็ต JSON ที่มีหมายเลขลำดับ `"seq": 1..100` ทุก 1 วินาที จำนวน **100 แพ็กเก็ต/รอบ** ทำซ้ำ **5 รอบ** (รวม 500 แพ็กเก็ต) แล้วนับจำนวน `seq` ที่ Gateway ได้รับไม่ซ้ำกัน:
-     $$\text{PDR (\%)} = \frac{\text{Unique Packets Received}}{\text{Total Packets Sent}} \times 100$$
-   - **ไฟล์ผลลัพธ์:** `tests/results/pdr_log.csv`
-
-3. **AI Model Performance (Accuracy / Precision / Recall)**
-   - **ขอบเขต:** ประสิทธิภาพโมเดล Decision Tree / Random Forest ในการจำแนกสถานะ `Ready` และ `Not Ready`
-   - **วิธีวัด:** ทดสอบกับชุดข้อมูล Test Set จำนวน **30 เหตุการณ์** (คละกิจกรรมและสถานะของ) และประเมินด้วย **5-Fold Cross-Validation** เพื่อหาค่า Mean, Min, Max ของ Accuracy พร้อมสรุป Precision และ Recall
-   - **ไฟล์ผลลัพธ์:** `tests/results/ai_eval.csv`
-
-4. *(Optional — สำหรับ E3)* **Power Consumption & Estimated Battery Life**
-   - **วิธีวัด:** ใช้มัลติมิเตอร์วัดกระแสไฟฟ้า (mA / µA) ของ Sensor Node ในแต่ละสถานะ (Deep Sleep, Sensing, Wi-Fi TX) ซ้ำสถานะละ 5 ครั้ง แล้วคำนวณกระแสเฉลี่ยตาม Duty Cycle และประเมินอายุแบตเตอรี่ (คิดประสิทธิภาพ 70% ของความจุแบต)
-   - **ไฟล์ผลลัพธ์:** `tests/results/power_log.csv`
-
-### 2.2 Summary of Measured Results
-
-| Metric | Measurement Method | Sample Size ($N$) | Mean | Min | Max | Target | Result | Evidence File |
-| :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
-| **End-to-End Latency** | Timestamp diff (RFID Read → Dashboard Update) | 20 trials | `[xxx ms]` | `[xxx ms]` | `[xxx ms]` | $< 1,000\text{ ms}$ | `[PASS/FAIL]` | `results/latency_log.csv` |
-| **Packet Delivery Rate** | MQTT sequence counter (`seq` 1–100) | 5 runs (500 pkts) | `[xx.x %]` | `[xx.x %]` | `[xx.x %]` | $\ge 95\%$ | `[PASS/FAIL]` | `results/pdr_log.csv` |
-| **AI Model Accuracy** | 5-Fold CV on test scenarios (30 cases) | 5 folds | `[xx.x %]` | `[xx.x %]` | `[xx.x %]` | $\ge 85\%$ | `[PASS/FAIL]` | `results/ai_eval.csv` |
-| **AI Precision / Recall** | Confusion Matrix on `Not Ready` class | 30 cases | `P: [xx%] / R: [xx%]` | - | - | $\ge 85\%$ | `[PASS/FAIL]` | `results/ai_eval.csv` |
+| Test ID | หัวข้อการทดสอบ | ขั้นตอนการทดสอบ | ผลที่คาดหวัง | สถานะ | หลักฐาน / หมายเหตุ |
+|---|---|---|---|---|---|
+| **TC-F01** | Wi-Fi / อินเทอร์เน็ตหลุดชั่วคราว | ปิด Hotspot 15–30 วินาที แล้วเปิดใหม่ | Dashboard แสดงหน้า *"การเชื่อมต่อขาดหายชั่วคราว"* อย่างสุภาพ และกลับมาซิงก์อัตโนมัติเมื่อเน็ตมา | **PENDING** | ตรวจสอบ UI ในโหมดจำลองเน็ตหลุดแล้ว รอทดสอบกับ Pi จริง |
+| **TC-F02** | ตัดไฟแล้วเปิดเครื่องใหม่ (Cold Boot Recovery) | ถอดสายไฟ Pi 4 (และ NodeMCU) แล้วเสียบใหม่โดยไม่แก้โค้ด | `dontforget-gateway` สตาร์ทเอง, NodeMCU ต่อ MQTT ได้, RC522 ทั้ง 4 ช่องอ่านได้ซ้ำ | **PENDING** | รอทดสอบหลังแก้ปัญหารางไฟ breadboard |
+| **TC-F03** | ตรวจอาการไฟตกขณะขับ Servo (Under-voltage Check) | สั่งขยับ SG90 แล้วรัน `vcgencmd get_throttled` บน Pi 4 | ค่า `get_throttled` คงเป็น `0x0` และ Pi ไม่รีบูต | **PARTIAL** | หลังเทสต์ GPIO ล่าสุด `get_throttled=0x0` แต่ยังไม่ได้เทสต์ขณะมีโหลด Servo จริง |
 
 ---
 
-## 3. Analysis & Comparison
+## 2. Quantitative Metrics (เก็บข้อมูลจริงอย่างน้อย 3 ตัว)
 
-### 3.1 Comparison Against Project Objectives
+> บันทึกไฟล์ดิบจากการรัน `tests/measure_metrics.py` หรือ Export CSV จากหน้า Admin ลงในโฟลเดอร์ `tests/results/`
 
-| Objective | Target | Actual Measured | Analysis |
-| :--- | :--- | :--- | :--- |
-| แจ้งเตือนก่อนออกจากห้องได้ทันท่วงที | Latency $< 1\text{ s}$ | `[xxx ms]` | `[อธิบายว่าทันต่อการเดินออกจากประตูหรือไม่ และส่วนใดใช้เวลามากสุด เช่น MQTT/Firebase]` |
-| การสื่อสารระหว่าง Node และ Gateway เสถียร | PDR $\ge 95\%$ | `[xx.x %]` | `[อธิบายสาเหตุหากมี packet loss และผลจากระบบ Retry/Buffer]` |
-| AI ตัดสินใจความพร้อมได้แม่นยำตามบริบทกิจกรรม | Accuracy $\ge 85\%$ | `[xx.x %]` | `[วิเคราะห์เคสที่ทำนายผิดพลาด (False Positive / False Negative) และแนวทางปรับปรุง]` |
-
-### 3.2 Comparison Against Existing Solutions
-
-| Feature / Metric | Don't Forget (Our System) | Bluetooth Tracker (e.g., Apple AirTag / Tile) | Manual Checklist App (Mobile) |
-| :--- | :--- | :--- | :--- |
-| **Timing of Alert** | **Proactive:** เตือน *ก่อน* ก้าวออกจากห้อง (`[xxx ms]`) | **Reactive:** เตือนหลังเดินห่างออกไปแล้ว (มักช้า 1–3 นาที) | ต้องเปิดแอปเช็กเองทุกครั้ง |
-| **Physical Feedback** | ยกธง Servo + เสียง Buzzer + จอ OLED หน้าประตู | แจ้งเตือนเฉพาะบนมือถือ | แจ้งเตือนเฉพาะบนมือถือ |
-| **Context Awareness** | ปรับรายการของตามกิจกรรมประจำวันด้วย AI | เตือนคงที่ตามอุปกรณ์ที่ผูกไว้ ไม่แยกกิจกรรม | ต้องตั้งเงื่อนไขด้วยมือเอง |
-| **Cost (Estimated)** | ~`[ระบุงบจริง]` บาท (DIY Prototype) | ~990–1,190 บาท / ชิ้น (5 ชิ้น ~5,000+ บาท) | ฟรี / รายเดือน |
-| **Limitation** | ใช้งานได้เฉพาะจุดติดตั้งถาดหน้าประตู, ระยะอ่าน RFID สั้น | ติดตามตำแหน่งนอกบ้านได้ แต่ไม่กันลืมก่อนปิดประตู | ผู้ใช้มักลืมเปิดดูตอนเร่งรีบ |
+| Metric | วิธีวัดและจำนวนรอบ (n) | เป้าหมาย (Target) | Mean | Min | Max | ไฟล์หลักฐาน |
+|---|---|---|---|---|---|---|
+| **1. End-to-End Latency** (Sensor → MQTT → Pi → Firebase → Dashboard) | วัดผลต่างเวลา `Date.now() - sent_ms` จำนวน n = 15–20 รอบ | < 3,000 ms | — | — | — | `tests/results/latency.csv` *(PENDING)* |
+| **2. Firebase Poll Latency** (Dashboard REST GET) | วัด Round-trip time ของ `GET /tray_state.json` จำนวน n = 20 รอบ | < 1,000 ms | — | — | — | `tests/results/poll.csv` *(PENDING)* |
+| **3. Packet Delivery Rate (PDR)** | เทียบจำนวน Event ที่ส่งจาก NodeMCU กับจำนวนที่ถึง Firebase ครบถ้วน (n = 20–30 events) | ≥ 95% | — | — | — | `tests/results/pdr.csv` *(PENDING)* |
+| **4. Readiness Detection Accuracy** *(เสริม)* | ทดสอบเคสของครบ/ของขาดจริง (True Positive / False Alert) จำนวน n = 20 รอบ | ≥ 95% | — | — | — | `tests/results/accuracy.csv` *(PENDING)* |
 
 ---
 
-## 4. Field Testing Log
+## 3. Analysis & Comparison (เปรียบเทียบเป้าหมายและโซลูชันที่มีอยู่)
 
-บันทึกการทดลองใช้งานในสภาพแวดล้อมจริง / ทดสอบกับผู้ใช้งานจริง (สำหรับเกณฑ์ Field Testing):
+| หัวข้อเปรียบเทียบ | Don't Forget (โปรเจกต์ของเรา) | Bluetooth Tracker (เช่น AirTag / SmartTag) | แอป Checklist บนมือถือ |
+|---|---|---|---|
+| **วิธีตรวจจับก่อนออกจากห้อง** | ตรวจอัตโนมัติที่ถาดหน้าประตูด้วย RFID ×4 (ไม่ต้องเปิดแอปเช็กเอง) | แจ้งเตือนเมื่อเดินห่างออกไปแล้ว (มักรู้ตัวช้ากว่าตอนอยู่หน้าประตู) | ผู้ใช้ต้องเปิดแอปและกดติ๊กเองทุกวัน |
+| **การรองรับบริบทตามวัน** | สลับโหมดวันเรียน / ออกกำลังกาย / วันทั่วไป / กำหนดเองได้บน Dashboard | ตั้งกฎแยกตามตารางกิจกรรมในแต่ละวันได้จำกัด | ตั้งรายการแยกได้แต่ไม่มีเซนเซอร์ยืนยันของจริง |
+| **ต้นทุนต่อจุด (ประมาณการ)** | ต่ำ (ESP8266 + RC522 + แท็กพาสซีฟไม่ต้องเปลี่ยนถ่าน) | สูง (~990–1,190 บาท/ชิ้น และต้องเปลี่ยนถ่าน CR2032) | ฟรี |
+| **ข้อจำกัดที่พบจากการทดสอบจริง** | ระยะอ่าน RC522 สั้นต้องวางตรงช่อง, ปัญหาไฟเลี้ยงราง breadboard และเสียงรบกวนของ Sound sensor | ต้องพึ่งเครือข่ายมือถือและแบตเตอรี่ในทุกแท็ก | ลืมเปิดแอปก็ไม่ได้รับการเตือน |
 
-- **Location:** `[เช่น หน้าประตูหอพัก / ห้องพักสมาชิก]`
-- **Duration / Users:** `[เช่น ทดสอบต่อเนื่อง 24 ชม. หรือ ทดสอบกับเพื่อน/รูมเมท 3 คน]`
-- **Observations & User Feedback:**
-  1. `[บันทึกสิ่งที่พบตอนใช้งานจริง เช่น ระยะวางแท็กบนถาด, มุมมองการเห็นธง Servo]`
-  2. `[บันทึกคำแนะนำจากผู้ใช้จริง และสิ่งที่ปรับปรุงเพิ่มเติม]`
+*สรุปเทียบผลวัดจริงกับเป้าหมาย:* *(รอเติมหลังรันเก็บ Metrics จริงจากตารางหัวข้อที่ 2)*
+
+---
+
+## 4. Field Testing Evidence (การทดลองใช้งานจริง)
+
+| รายการ | บันทึกผลการทดสอบ |
+|---|---|
+| **สถานที่และเวลา** | *(ระบุ เช่น หอพัก / ห้องแล็บ วันที่ 7–8 ธ.ค. 2026)* |
+| **ผู้ทดลองใช้งาน** | *(ระบุจำนวนผู้ลองใช้จริง และบทบาท เช่น เพื่อนร่วมหอ / สมาชิกทีม)* |
+| **สถานการณ์ที่ทดสอบ** | วางของจริง (กุญแจ, กระเป๋าสตางค์, คีย์การ์ด, โทรศัพท์) และลองเดินออกจากห้องทั้งเคสของครบและจงใจลืมของ |
+| **ข้อสังเกตและ Feedback จากผู้ใช้** | *(รอเติมจากการทดลองจริง เช่น ความชัดเจนของแบนเนอร์บนหน้าจอผู้ใช้, ความง่ายในการวางของให้ตรงช่อง)* |
+| **หลักฐานประกอบ** | ภาพถ่ายการตั้งใช้งานจริง + คลิปวิดีโอทดสอบ + ไฟล์ CSV Log จากหน้า Admin |
