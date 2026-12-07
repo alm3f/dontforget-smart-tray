@@ -161,23 +161,48 @@ export async function patchNodeMode(cfg: FirebaseConfig, node: NodeState, isSing
 }
 
 export function buildTelegramMessage(node: NodeState): string {
+  const modeLabel = MODES[node.mode]?.label || node.mode;
   const evalRes = evaluateNode(node);
-  const modeLabel = MODES[node.mode].label;
-  if (!evalRes.hasData) return 'ยังไม่มีข้อมูลจากถาดวางของ';
-  if (evalRes.isReady) {
-    return `Don't Forget\nโหมด: ${modeLabel}\nสถานะ: พร้อมออกจากห้อง (หยิบของครบแล้ว)`;
+
+  if (!node.hasData) {
+    return `ℹ️ <b>Don't Forget</b> (${node.id})\nยังไม่มีข้อมูลจากถาดวางของ`;
   }
-  const list = evalRes.missingItems.map((i) => `• ${i.nameTh}`).join('\n');
-  return `Don't Forget — แจ้งเตือนของยังไม่ครบ\nโหมด: ${modeLabel}\nยังไม่ได้หยิบ:\n${list}\nกรุณาหยิบสิ่งของจากถาดก่อนออกจากห้อง`;
+
+  if (evalRes.isReady) {
+    return [
+      `✅ <b>Don't Forget</b>`,
+      `โหมด: <b>${modeLabel}</b> (${node.id})`,
+      ``,
+      `สถานะ: พร้อมออกจากห้อง (หยิบของครบแล้ว)`,
+    ].join('\n');
+  }
+
+  const missingList = evalRes.missingItems.map((i) => `• ${i.nameTh}`).join('\n');
+
+  return [
+    `🚨 <b>Don't Forget Alert!</b>`,
+    `โหมด: <b>${modeLabel}</b> (${node.id})`,
+    ``,
+    `คุณกำลังจะออกจากห้อง แต่ยังลืมสิ่งของต่อไปนี้:`,
+    missingList,
+    ``,
+    `⚠️ กรุณาหยิบของให้ครบก่อนออกจากห้อง`,
+  ].join('\n');
 }
 
 export async function sendTelegramMessage(cfg: TelegramConfig, text: string): Promise<void> {
-  const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(cfg.token)}/sendMessage`, {
+  const res = await fetch(`https://api.telegram.org/bot${cfg.token}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: cfg.chatId, text }),
+    body: JSON.stringify({
+      chat_id: cfg.chatId,
+      text,
+      parse_mode: 'HTML',
+    }),
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) {
+    throw new Error(`HTTP ${res.status}`);
+  }
 }
 
 export function exportEventsToCSV(events: EventLogItem[]): void {
