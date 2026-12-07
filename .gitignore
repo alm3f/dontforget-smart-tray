@@ -1,15 +1,35 @@
-# Secrets & Credentials
+# === Secrets & Credentials ===
 .env
+.env.*
+!.env.example
 **/secrets.h
-firebase-adminsdk*.json
+*firebase-adminsdk*.json
+serviceAccountKey.json
 
-# Python
+# === React + Vite + TypeScript (dashboard/) ===
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+*.tsbuildinfo
+npm-debug.log*
+
+# === Python (gateway/ & tests/) ===
 __pycache__/
-*.pyc
-venv/
+*.py[cod]
+*$py.class
 .venv/
+venv/
+env/
 
-# OS & Editor
+# === Arduino / ESP8266 (sensor-node/) ===
+build/
+*.bin
+*.elf
+
+# === OS & Editor ===
 .DS_Store
 Thumbs.db
-.vscode/
+.vscode/*
+!.vscode/extensions.json
