@@ -1,5 +1,5 @@
 # Don't Forget – Smart Daily Essentials Checker
-  
+
 **Group:** Attack on Arduino
 
 ถาดวางของอัจฉริยะหน้าประตูห้อง (Smart Entryway Tray) ที่ช่วยตรวจสอบความพร้อมของสิ่งของจำเป็นก่อนออกจากที่พักแบบเรียลไทม์ โดยผสานการทำงานของเซนเซอร์ 5 ชนิด, โมเดล AI ตัดสินใจความพร้อมตามกิจกรรมประจำวัน, การเตือนทางกายภาพด้วย Servo Motor และแจ้งเตือนผ่าน Telegram พร้อม Web Dashboard
