@@ -39,7 +39,13 @@
 
 ## 2. Quantitative Metrics (เก็บข้อมูลจริงอย่างน้อย 3 ตัว)
 
-> บันทึกไฟล์ดิบจากการรัน `tests/measure_metrics.py` หรือ Export CSV จากหน้า Admin ลงในโฟลเดอร์ `tests/results/`
+> บันทึกไฟล์ดิบจากการรัน `tests/measure_metrics.py` หรือ Export CSV จากหน้า Admin ลงในโฟลเดอร์ `tests/results/` (ห้ามใส่ตัวเลขจำลอง)
+>
+> **ขั้นตอนเก็บผล Firebase Poll Latency ผ่านหน้า Admin:**
+> 1. เปิด Dashboard → สลับเป็นมุมมอง **Admin** → ใส่ Firebase URL และ Node Path (`tray_state`) ในโหมด **Live (Firebase)**
+> 2. ปล่อยให้ระบบ poll อย่างน้อย 20 รอบ (`n >= 20`) หรือกดปุ่ม **ดึงข้อมูลทันที** เพื่อเก็บตัวอย่างจริง
+> 3. จดค่า `Mean / Min / Max (ms)` จากแถบ **Firebase Poll Latency** ลงตารางด้านล่าง และกดปุ่ม **Export CSV** เพื่อบันทึกไฟล์เหตุการณ์
+> 4. นำไฟล์ `.csv` ที่ได้วางไว้ในโฟลเดอร์ `tests/results/` (เช่น `tests/results/poll.csv`) ก่อน commit ขึ้น repo
 
 | Metric | วิธีวัดและจำนวนรอบ (n) | เป้าหมาย (Target) | Mean | Min | Max | ไฟล์หลักฐาน |
 |---|---|---|---|---|---|---|

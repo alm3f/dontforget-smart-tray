@@ -64,10 +64,16 @@ dontforget-smart-tray/
 │           ├── TrayIllustration.tsx  # ภาพเส้น Isometric ถาด 4 ช่อง
 │           ├── UserView.tsx          # มุมมองผู้ใช้ (ภาษาไทย, อ่านสถานะใน 3 วินาที)
 │           └── AdminView.tsx         # มุมมองทีม/กรรมการ (Multi-node, Telemetry, Config, Logs)
-├── gateway/                    # โค้ด Python ฝั่ง Raspberry Pi 4 และ Telegram Alert
-├── sensor-node/                # โค้ด Arduino/ESP8266 อ่าน RC522
-├── tests/                      # แผนการทดสอบ (test_plan.md), สคริปต์วัดค่า และผลทดสอบ CSV
+├── gateway/
+│   ├── telegram_alert.py       # โมดูลส่งแจ้งเตือนผ่าน Telegram Bot API (พร้อม cooldown)
+│   └── requirements.txt        # Python dependencies ฝั่ง gateway
+│   # หมายเหตุ: โค้ด gateway หลัก (MQTT → Firebase / GPIO) รอเพิ่มจากสมาชิกที่รับผิดชอบ
+├── tests/
+│   ├── test_plan.md            # แผนการทดสอบและตารางผลประเมิน
+│   ├── measure_metrics.py      # สคริปต์เก็บค่า Metrics จริง
+│   └── results/                # ที่เก็บไฟล์ผลวัดจริง (.csv)
 └── README.md
+# หมายเหตุ: โฟลเดอร์ sensor-node/ (เฟิร์มแวร์ ESP8266/RC522) รอเพิ่มจากสมาชิกที่รับผิดชอบ
 ```
 
 ---
