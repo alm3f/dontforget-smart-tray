@@ -1,0 +1,16 @@
+{
+  "gateway_name": "raspberry-pi",
+  "mqtt_host": "127.0.0.1",
+  "mqtt_port": 1883,
+  "mqtt_topic": "dontforget/rfid",
+  "firebase_db_url": "https://YOUR-PROJECT-ID-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "firebase_auth_token": "",
+  "telegram_bot_token": "",
+  "telegram_chat_id": "",
+  "tracked_items": {
+    "room_key": "Room key",
+    "keychain": "Keychain",
+    "wallet": "Wallet",
+    "phone": "Phone (card proxy)"
+  }
+}

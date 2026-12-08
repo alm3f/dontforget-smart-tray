@@ -1,0 +1,12 @@
+{
+  "gateway": "offline-fixture-gateway",
+  "updated_at": "2026-12-08 04:15:41 +07:00",
+  "all_present": false,
+  "items": {
+    "room_key": { "label": "Room key", "status": "present", "uid": "fixture-room", "last_seen": "2026-12-08 04:15:41 +07:00" },
+    "keychain": { "label": "Keychain", "status": "missing", "uid": "fixture-chain", "last_seen": "2026-12-08 04:15:11 +07:00" },
+    "wallet": { "label": "Wallet", "status": "present", "uid": "fixture-wallet", "last_seen": "2026-12-08 04:15:41 +07:00" },
+    "phone": { "label": "Phone", "status": "missing", "uid": null, "last_seen": null }
+  },
+  "rssi": -61
+}

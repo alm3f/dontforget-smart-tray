@@ -2,6 +2,8 @@
 
 **2110356 Embedded System · Group 46 (Attack on Arduino)**
 
+**Final Pi build (8 Dec 2026):** See [START-HERE.md](START-HERE.md) for the deployed gateway/dashboard sources, how to build and test them, and which firmware is only a candidate. The architecture and bench notes below describe the earlier design; they are not evidence of final sensor/actuator acceptance.
+
 ถาดวางของอัจฉริยะบริเวณประตูห้องสำหรับนิสิต ตรวจจับสิ่งของที่จำเป็นต้องพกก่อนออกจากห้องผ่านแท็ก RFID 4 ช่อง แสดงสถานะความพร้อมแบบเรียลไทม์บน Web Dashboard และส่งแจ้งเตือนเมื่อมีของที่ยังไม่ได้หยิบ
 
 ---

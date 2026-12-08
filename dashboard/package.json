@@ -6,6 +6,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:pi": "tsc -b && vite build --config vite.pi.config.ts && node scripts/verify-pi.mjs",
+    "verify:pi": "node scripts/verify-pi.mjs",
+    "preview:pi": "vite preview --config vite.pi.config.ts --host 127.0.0.1",
+    "test": "node --test tests/pi-*.test.ts",
     "lint": "oxlint",
     "preview": "vite preview"
   },

@@ -5,6 +5,9 @@
 **/secrets.h
 *firebase-adminsdk*.json
 serviceAccountKey.json
+/observed/gateway_config.json
+/pi-bridge/config.json
+/firmware/TrayNode/OperatorConfig.h
 
 # === React + Vite + TypeScript (dashboard/) ===
 node_modules/
